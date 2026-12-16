@@ -1,10 +1,19 @@
 [project]
 name = "alphafold3_tools"
-version = "0.6.2"
+version = "0.6.3"
 description = "Toolkit for alphafold3 input and output files"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["biopython>=1.85", "rdkit>=2024.3.2", "gemmi>=0.7.5", "matplotlib", "pip", "loguru", "numpy>=2.0.1", "scipy>=1.14.0", "requests>=2.32"]
+dependencies = ["biopython>=1.85",
+                "rdkit>=2024.3.2",
+                "gemmi>=0.7.5",
+                "matplotlib",
+                "pip",
+                "loguru",
+                "numpy>=2.0.1",
+                "scipy>=1.14.0",
+                "requests>=2.32",
+                "pandas>=3.0.1",]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
@@ -55,8 +64,7 @@ build-backend = "hatchling.build"
 dev = [
     "ty>=0.0.89",
     "notebook>=7.6.2",
-    "pandas>=3.0.5",
-    "pytest>=9.1.1",
+    "pytest>=9.2.0",
     "pyyaml>=6.0.3",
     "ruff>=0.16.5",
     "build>=1.6.0",
