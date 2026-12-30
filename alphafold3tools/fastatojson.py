@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 import json
 from argparse import ArgumentParser, RawTextHelpFormatter
+from collections.abc import Sequence
+from pathlib import Path
 
 from Bio import SeqIO
+from Bio.SeqRecord import SeqRecord
 from loguru import logger
 
 from alphafold3tools.log import log_setup
-from alphafold3tools.utils import add_version_option, int_id_to_str_id, sanitised_name
+from alphafold3tools.utils import add_version_option, int_id_to_str_id, sanitise_fasta_filename, sanitised_name
 
 
 def _write_protein_seq_section(seq: str) -> list:
@@ -39,28 +42,47 @@ def _write_protein_seq_section(seq: str) -> list:
         return [{"protein": {"id": [int_id_to_str_id(1)], "sequence": seq}}]
 
 
-def convert_fasta_to_json(inputfile: str, seeds: tuple[int] = (1,)) -> None:
-    """
-    Convert a FASTA file contatining multiple protein sequences to JSON format
-    compatible with AlphaFold3.
+def _output_paths(records: list[SeqRecord], target: Path) -> list[Path]:
+    """Validate all destinations before creating any output."""
+    if not records:
+        raise ValueError("The input FASTA file is empty.")
+    if target.suffix.lower() == ".json" and not target.is_dir():
+        if len(records) != 1:
+            raise ValueError("For multiple FASTA entries, specify an output directory with -o.")
+        return [target]
 
-    Args:
-        inputfile (str): Path to the input FASTA file.
-    """
-    if seeds is None:
-        seeds = [1]
-    with open(inputfile, "r") as input_handle:
-        for record in SeqIO.parse(input_handle, "fasta"):
-            content = {
-                "name": sanitised_name(record.id),
-                "dialect": "alphafold3",
-                "version": 1,
-            }
-            content["sequences"] = _write_protein_seq_section(str(record.seq))
-            content["modelSeeds"] = list(seeds)
-            with open(record.id + ".json", "w") as output_handle:
-                json.dump(content, output_handle, indent=2)
-                logger.info(f"Converted {record.id} to JSON format.")
+    paths = []
+    seen: dict[str, str] = {}
+    for record in records:
+        filename = sanitise_fasta_filename(record.id) + ".json"
+        # Prevent overwrites on case-insensitive filesystems.
+        key = filename.casefold()
+        if key in seen:
+            raise ValueError(f"Conflicting FASTA IDs {seen[key]!r} and {record.id!r} for {filename}")
+        seen[key] = record.id
+        paths.append(target / filename)
+    return paths
+
+
+def convert_fasta_to_json(
+    inputfile: str, seeds: Sequence[int] | None = (1,), output: str | Path | None = None
+) -> None:
+    """Write one AlphaFold3 JSON per entry, or a named JSON for a single entry."""
+    with open(inputfile) as input_handle:
+        records = list(SeqIO.parse(input_handle, "fasta"))
+    paths = _output_paths(records, Path(output) if output is not None else Path.cwd())
+    paths[0].parent.mkdir(parents=True, exist_ok=True)
+    for record, path in zip(records, paths, strict=True):
+        content = {
+            "name": sanitised_name(record.id),
+            "dialect": "alphafold3",
+            "version": 1,
+            "sequences": _write_protein_seq_section(str(record.seq)),
+            "modelSeeds": list(seeds) if seeds is not None else [1],
+        }
+        with path.open("w", encoding="utf-8") as output_handle:
+            json.dump(content, output_handle, indent=2)
+        logger.info(f"Converted {record.id} to {path}.")
 
 
 def main():
@@ -75,6 +97,12 @@ def main():
         help="input FASTA file to convert to JSON file",
         type=str,
         required=True,
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        help="Output directory (default: current directory) or .json path for a single FASTA entry",
     )
     parser.add_argument(
         "-s",
@@ -102,7 +130,10 @@ def main():
         raise ValueError(
             "Input file must be a FASTA file with .fasta or .fa extension."
         )
-    convert_fasta_to_json(inputfile, seeds=seeds)
+    try:
+        convert_fasta_to_json(inputfile, seeds=seeds, output=args.output)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
 
 
 if __name__ == "__main__":

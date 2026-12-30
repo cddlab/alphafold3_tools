@@ -55,6 +55,15 @@ def add_version_option(parser: ArgumentParser) -> None:
     )
 
 
+def sanitise_fasta_filename(header: str) -> str:
+    """Return a case-preserving filename stem from a FASTA header or record ID."""
+    fields = header.removeprefix(">").split(maxsplit=1)
+    stem = "_".join(re.findall(r"[A-Za-z0-9_.-]+", fields[0] if fields else ""))
+    if stem in {"", ".", ".."}:
+        raise ValueError(f"Invalid FASTA identifier for a filename: {header!r}")
+    return stem
+
+
 def sanitised_name(name) -> str:
     """Returns sanitised version of the name that can be used as a filename."""
     lower_spaceless_name = name.lower().replace(" ", "_")

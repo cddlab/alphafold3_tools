@@ -1,6 +1,6 @@
 [project]
 name = "alphafold3_tools"
-version = "0.6.3"
+version = "0.6.4"
 description = "Toolkit for alphafold3 input and output files"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -12,8 +12,8 @@ dependencies = ["biopython>=1.85",
                 "loguru",
                 "numpy>=2.0.1",
                 "scipy>=1.14.0",
-                "requests>=2.32",
-                "pandas>=3.0.1",]
+                "requests",
+                "pandas",]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",

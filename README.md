@@ -182,14 +182,29 @@ af3tools msatojson -i input.a3m -o output.json \
 `fastatojson` is a command to convert a FASTA file to JSON format compatible with AlphaFold3.
 
 ```bash
-af3tools fastatojson -i input.fasta [-s 1 2 3 ...] [-d]
+af3tools fastatojson -i input.fasta [-o OUTPUT] [-s 1 2 3 ...] [-d]
 ```
 
 - `-i`: Input FASTA file. Mandatory.
+- `-o`, `--output`: Output directory (default is the current directory) or a `.json` file path for a single FASTA entry. Missing directories are created automatically. Existing output files are overwritten.
 - `-s`: Model seeds to be used. Optional. Default is `1`. Multiple seeds can be specified.
 - `-d`: Debug mode. Optional. If specified, the command will print debug information.
 
-For example, if you have a FASTA file containing two sequences, `input.fasta`:
+For a single entry, choose the output filename directly.
+
+```bash
+af3tools fastatojson -i single.fasta -o output.json
+```
+
+For multiple entries, specify a directory.
+
+```bash
+af3tools fastatojson -i input.fasta -o outputdir
+```
+
+Filenames use the first whitespace-delimited field of each header and preserve case. Runs of characters outside ASCII letters, digits, `_`, `-` and `.` become a single underscore, or are dropped at either end. For example, `>gi|5524211|gb|AAD44166.1| cytochrome b` produces `gi_5524211_gb_AAD44166.1.json`. If filenames collide even when ignoring case, conversion stops before writing any files.
+
+For example, given three entries in `input.fasta`:
 
 ```shell
 >P12345
@@ -200,7 +215,7 @@ KADFILCSLK
 LAKDCL:KKALS
 ```
 
-You will obtain three JSON files, `p12345.json`, `q67890.json`, and `i23l45_i3pls2.json`. The last one contains two sequences, `LAKDCL` and `KKALS`, which are separated by a colon (`:`). The output JSON files will look like this:
+The output directory will contain `P12345.json`, `Q67890.json`, and `I23L45_I3PLS2.json`. The last entry uses a colon (`:`) to separate two chains, `LAKDCL` and `KKALS`. Its JSON retains the lowercase job name.
 
 ```json
 {
@@ -219,7 +234,7 @@ You will obtain three JSON files, `p12345.json`, `q67890.json`, and `i23l45_i3pl
       }
     }
   ],
-  "modelSeeds": [1],
+  "modelSeeds": [1]
 }
 ```
 

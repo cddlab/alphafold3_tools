@@ -1,6 +1,20 @@
 from pathlib import Path
 
-from alphafold3tools.utils import get_seed_sample_numbers, get_seednumbers
+import pytest
+
+from alphafold3tools.utils import get_seed_sample_numbers, get_seednumbers, sanitise_fasta_filename
+
+
+def test_sanitise_fasta_filename():
+    assert sanitise_fasta_filename(">gi|5524211|gb|AAD44166.1| cytochrome b") == "gi_5524211_gb_AAD44166.1"
+    assert sanitise_fasta_filename("A//:B-C\tdescription") == "A_B-C"
+    assert sanitise_fasta_filename("_My_ID_") == "_My_ID_"
+
+
+@pytest.mark.parametrize("header", ["", ">", "|||", ".", ".."])
+def test_invalid_fasta_filename(header):
+    with pytest.raises(ValueError):
+        sanitise_fasta_filename(header)
 
 
 def test_get_seed_sample_numbers_beyond_five_samples(tmp_path: Path):
