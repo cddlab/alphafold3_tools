@@ -12,7 +12,7 @@ resolution-markers = [
 
 [[package]]
 name = "alphafold3-tools"
-version = "0.6.3"
+version = "0.6.4"
 source = { editable = "." }
 dependencies = [
     { name = "biopython" },
@@ -45,10 +45,10 @@ requires-dist = [
     { name = "loguru" },
     { name = "matplotlib" },
     { name = "numpy", specifier = ">=2.0.1" },
-    { name = "pandas", specifier = ">=3.0.1" },
+    { name = "pandas" },
     { name = "pip" },
     { name = "rdkit", specifier = ">=2024.3.2" },
-    { name = "requests", specifier = ">=2.32" },
+    { name = "requests" },
     { name = "scipy", specifier = ">=1.14.0" },
 ]
 
